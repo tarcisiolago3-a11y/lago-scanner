@@ -1,0 +1,51 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.folha.scanner" android:versionCode="59" android:versionName="1.59">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <application android:label="Lago Scanner" android:allowBackup="false" android:extractNativeLibs="true" android:largeHeap="true" android:theme="@style/FolhaTheme" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher">
+        <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:mimeType="application/pdf"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+                <data android:mimeType="application/pdf"/>
+            </intent-filter>
+        </activity>
+        <!-- Identidade do app (1.55): o launcher tem duas entradas, uma por
+             identidade, e só uma fica habilitada por vez (PackageManager).
+             A MainActivity NÃO tem mais o filtro LAUNCHER: ela continua
+             sempre habilitada (atalhos e VIEW/SEND funcionam nas duas
+             identidades — os atalhos apontam para ela por nome de classe).
+             O alias Lago é o padrão (habilitado): quem atualiza da 1.54
+             mantém o ícone Lago sem tocar em nada. -->
+        <activity-alias android:name=".LagoLauncher" android:targetActivity=".MainActivity"
+            android:enabled="true" android:exported="true"
+            android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+            android:label="Lago Scanner">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
+        </activity-alias>
+        <activity-alias android:name=".LochLauncher" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_launcher_loch" android:roundIcon="@mipmap/ic_launcher_loch"
+            android:label="Loch Scanner">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_loch"/>
+        </activity-alias>
+        <activity android:name=".LiveScanActivity" android:exported="false" android:theme="@style/FolhaCameraTheme" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|locale|fontScale|uiMode|density"/>
+        <provider android:name=".ScanFiles" android:authorities="br.folha.scanner.files" android:exported="false" android:grantUriPermissions="true"/>
+    </application>
+</manifest>

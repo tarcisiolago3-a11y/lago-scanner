@@ -1,0 +1,5 @@
+/build/
+/dependencies/*.aar
+/dependencies/*.jar
+/dependencies/*.traineddata
+/dependencies/pdf.ttf

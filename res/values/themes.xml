@@ -1,0 +1,23 @@
+<resources>
+    <style name="FolhaTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#B3261E</item>
+        <item name="android:windowBackground">#FCF6F6</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:alertDialogTheme">@style/FolhaDialog</item>
+    </style>
+    <style name="FolhaDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#B3261E</item>
+        <item name="android:textColorPrimary">#2B1416</item>
+        <item name="android:textColorSecondary">#6E4C4A</item>
+        <item name="android:windowBackground">@drawable/dialog_background</item>
+    </style>
+    <style name="FolhaCameraTheme" parent="FolhaTheme">
+        <item name="android:windowBackground">#0D1B16</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>
