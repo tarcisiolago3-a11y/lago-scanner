@@ -1453,6 +1453,19 @@ public final class LiveScanActivity extends Activity implements TextureView.Surf
         // Custa uma amostragem a mais por quadro analisado (~5 fps); só é usado
         // se a luma não achar contorno.
         PreviewLuma chroma = PreviewLuma.readChroma(bytes, frameSize.getWidth(), frameSize.getHeight(), rotation);
+        // 1.60: pista de cor quando um documento com cor conhecida está
+        // selecionado no seletor de formato (CIN verde, CNH/passaporte
+        // azul). A amostra RGB é lida aqui, na thread da câmera, pelo
+        // mesmo motivo do croma: o buffer NV21 pode ser reescrito pelo
+        // próximo quadro antes da thread do detector ler. O final é
+        // exigido pelo lambda do detector, que captura a pista.
+        ColorHint.HueRange colorRange = ColorHint.rangeFor(Settings.realSizeSelected(), Settings.realSizeDoc());
+        ColorHint builtHint = null;
+        if (colorRange != null) {
+            PreviewHue hue = PreviewHue.read(bytes, frameSize.getWidth(), frameSize.getHeight(), rotation);
+            if (hue != null) builtHint = ColorHint.fromRgb(hue.pixels, hue.width, hue.height, colorRange);
+        }
+        final ColorHint colorHint = builtHint;
         // 1.49 (P7): cantos do quadro anterior, clonados aqui (thread da
         // câmera) para o rastreador usar na thread do detector sem tocar na
         // View. O corners() já devolve uma cópia defensiva (1.55, C8).
@@ -1463,7 +1476,7 @@ public final class LiveScanActivity extends Activity implements TextureView.Surf
             // 1.55 (C1): a cadeia vive em FrameDetector.detect(), que nunca
             // lança — uma exceção na detecção vira null e é registrada, em
             // vez de matar a thread do detector com analyzing=true.
-            final float[] detected = FrameDetector.detect(sample, chroma, previous);
+            final float[] detected = FrameDetector.detect(sample, chroma, previous, colorHint);
             runOnUiThread(() -> {
                 // 1.55 (C1): analyzing volta a false SEMPRE, antes de qualquer
                 // retorno — antes, o early return de geração obsoleta também

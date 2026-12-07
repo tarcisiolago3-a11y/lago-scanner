@@ -27,6 +27,16 @@ final class FrameDetector {
 
     /** Roda a cadeia de detecção de um quadro; null = nada detectado (ou falha — ver acima). */
     static float[] detect(PreviewLuma sample, PreviewLuma chroma, float[] previous) {
+        return detect(sample, chroma, previous, null);
+    }
+
+    /**
+     * Variante com pista de cor (1.60): {@code hint} null = sem pista
+     * (comportamento atual). A pista vale nas três tentativas (luma, croma
+     * e relaxada); o rastreador não a usa, porque ele só verifica a posição
+     * anterior.
+     */
+    static float[] detect(PreviewLuma sample, PreviewLuma chroma, float[] previous, ColorHint hint) {
         try {
             float[] result = null;
             // 1.49 (P7): primeiro refina perto da posição anterior; só busca do
@@ -35,20 +45,20 @@ final class FrameDetector {
                 result = LiveTracker.track(sample.pixels, sample.width, sample.height, previous);
             }
             if (result == null) {
-                result = DocumentEdges.detect(sample.pixels, sample.width, sample.height);
+                result = DocumentEdges.detect(sample.pixels, sample.width, sample.height, false, hint);
             }
             if (result == null && chroma != null) {
                 // 1.49 (P2): fallback cromático, só quando a luma falha — igual
                 // ao caminho final (detectPhoto). O sinal cromático guardado
                 // como cinza funciona porque edgeSignal de um cinza devolve o
                 // próprio valor.
-                result = DocumentEdges.detect(chroma.pixels, chroma.width, chroma.height);
+                result = DocumentEdges.detect(chroma.pixels, chroma.width, chroma.height, false, hint);
             }
             if (result == null) {
                 // 1.49 (P5): segunda passada com portões relaxados (área mínima
                 // 3%, borda 80%, lado mínimo 10%) — encontra página pequena que
                 // a busca normal rejeita. Só roda quando luma e croma falham.
-                result = DocumentEdges.detect(sample.pixels, sample.width, sample.height, true);
+                result = DocumentEdges.detect(sample.pixels, sample.width, sample.height, true, hint);
             }
             return result;
         } catch (RuntimeException exception) {

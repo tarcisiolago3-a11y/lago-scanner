@@ -277,7 +277,11 @@ final class PagePreparation {
         int[] pixels = new int[width * height];
         small.getPixels(pixels, 0, width, 0, 0, width, height);
         if (small != image) small.recycle();
-        return new ScaledDetection(DocumentEdges.detectPhoto(pixels, width, height), pixels, width, height);
+        // 1.60: a mesma pista de cor do ao vivo, no recorte final — só vale
+        // quando um documento com cor conhecida está selecionado.
+        ColorHint.HueRange range = ColorHint.rangeFor(Settings.realSizeSelected(), Settings.realSizeDoc());
+        ColorHint hint = range == null ? null : ColorHint.fromRgb(pixels, width, height, range);
+        return new ScaledDetection(DocumentEdges.detectPhoto(pixels, width, height, hint), pixels, width, height);
     }
 
     /** A detecção da foto roda em ~480 px; aqui os cantos são ajustados em ~1400 px, com precisão de subpixel. */

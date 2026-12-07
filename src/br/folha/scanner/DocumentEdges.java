@@ -9,7 +9,7 @@ final class DocumentEdges {
     private DocumentEdges() {}
 
     static float[] detect(int[] pixels, int width, int height) {
-        return detect(pixels, width, height, false);
+        return detect(pixels, width, height, false, null);
     }
 
     /**
@@ -18,8 +18,17 @@ final class DocumentEdges {
      * mínimo 14%→10% da menor dimensão. Os portões do caminho normal não mudam.
      */
     static float[] detect(int[] pixels, int width, int height, boolean relaxed) {
+        return detect(pixels, width, height, relaxed, null);
+    }
+
+    /**
+     * Variante com pista de cor (1.60): {@code hint} null = sem pista
+     * (comportamento atual). A pista só reordena candidatos dentro de cada
+     * passada, pelo fator de {@code ColorHint}; nunca cria nem rejeita.
+     */
+    static float[] detect(int[] pixels, int width, int height, boolean relaxed, ColorHint hint) {
         if (width < 16 || height < 16) return null;
-        return detectSignal(pixels, width, height, false, relaxed);
+        return detectSignal(pixels, width, height, false, relaxed, hint);
     }
 
     static final class PhotoContour {
@@ -33,19 +42,24 @@ final class DocumentEdges {
     }
 
     static PhotoContour detectPhoto(int[] pixels, int width, int height) {
+        return detectPhoto(pixels, width, height, null);
+    }
+
+    /** Variante com pista de cor (1.60): {@code hint} null = sem pista. */
+    static PhotoContour detectPhoto(int[] pixels, int width, int height, ColorHint hint) {
         if (width < 16 || height < 16) return null;
-        float[] outline = detectSignal(pixels, width, height, false, false);
+        float[] outline = detectSignal(pixels, width, height, false, false, hint);
         if (PageGeometry.validCrop(outline)) return new PhotoContour(outline, false);
         // A white page and a colored desk can have almost the same brightness.
-        outline = detectSignal(pixels, width, height, true, false);
+        outline = detectSignal(pixels, width, height, true, false, hint);
         if (PageGeometry.validCrop(outline)) return new PhotoContour(outline, true);
         // 1.55 (D7): segunda passada relaxada, como ao vivo (P5) — um documento
         // pequeno detectado ao vivo sumia no recorte final, que só tentava os
         // portões normais (área mínima 8%, lado mínimo 14%). A passada relaxada
         // (área 3%, lado 10%) vale para luma e para croma, nesta ordem.
-        outline = detectSignal(pixels, width, height, false, true);
+        outline = detectSignal(pixels, width, height, false, true, hint);
         if (PageGeometry.validCrop(outline)) return new PhotoContour(outline, false);
-        outline = detectSignal(pixels, width, height, true, true);
+        outline = detectSignal(pixels, width, height, true, true, hint);
         return PageGeometry.validCrop(outline) ? new PhotoContour(outline, true) : null;
     }
 
@@ -85,7 +99,8 @@ final class DocumentEdges {
         return (77 * red + 150 * green + 29 * blue) >> 8;
     }
 
-    private static float[] detectSignal(int[] pixels, int width, int height, boolean chromatic, boolean relaxed) {
+    private static float[] detectSignal(int[] pixels, int width, int height, boolean chromatic,
+                                        boolean relaxed, ColorHint hint) {
         int[] luma = new int[pixels.length];
         for (int i = 0; i < pixels.length; i++) luma[i] = edgeSignal(pixels[i], chromatic);
         int[] smooth = luma.clone();
@@ -99,7 +114,7 @@ final class DocumentEdges {
             }
         }
 
-        Candidate best = bestCandidate(smooth, width, height, relaxed);
+        Candidate best = bestCandidate(smooth, width, height, relaxed, hint);
         int horizontal = borderMedian(smooth, width, height, true, width - 2)
                 - borderMedian(smooth, width, height, true, 1);
         int vertical = borderMedian(smooth, width, height, false, height - 2)
@@ -110,7 +125,7 @@ final class DocumentEdges {
             // continua como fallback e só vale se a grade não melhorar o escore;
             // fica o melhor escore dos três (original, grade, plano).
             int[] gridBalanced = balanceByGrid(smooth, width, height);
-            Candidate grid = bestCandidate(gridBalanced, width, height, relaxed);
+            Candidate grid = bestCandidate(gridBalanced, width, height, relaxed, hint);
             if (grid != null && (best == null || grid.score > best.score)) best = grid;
             int[] balanced = new int[smooth.length];
             for (int y = 0; y < height; y++) {
@@ -121,7 +136,7 @@ final class DocumentEdges {
                     balanced[index] = Math.max(0, Math.min(255, smooth[index] - correction));
                 }
             }
-            Candidate corrected = bestCandidate(balanced, width, height, relaxed);
+            Candidate corrected = bestCandidate(balanced, width, height, relaxed, hint);
             if (corrected != null && (best == null || corrected.score > best.score)) best = corrected;
         }
         if (best == null) return null;
@@ -225,7 +240,8 @@ final class DocumentEdges {
         return top * (1 - ty) + bottom * ty;
     }
 
-    private static Candidate bestCandidate(int[] values, int width, int height, boolean relaxed) {
+    private static Candidate bestCandidate(int[] values, int width, int height, boolean relaxed,
+                                           ColorHint hint) {
         int[] histogram = new int[256];
         for (int value : values) histogram[value]++;
         int threshold = otsu(histogram, values.length);
@@ -238,13 +254,55 @@ final class DocumentEdges {
         for (int offset : new int[] {0, -step, step, -2 * step, 2 * step}) {
             thresholds.add(Math.max(dark, Math.min(bright - 1, threshold + offset)));
         }
+        // 1.60: com pista válida, o Otsu pode deixar o documento do mesmo
+        // lado que o fundo — cartão verde escuro (luma ~105) sobre mesa
+        // cinza (150) com um papel branco (235) por perto: o Otsu separa o
+        // papel do resto e o cartão nunca vira componente, então nenhum
+        // reforço de escore o alcançaria. A máscara de cor sabe onde o
+        // cartão está: o limiar no meio entre a mediana do sinal dentro da
+        // máscara e fora dela separa cartão de fundo e entra na lista. O
+        // candidato continua passando por todos os portões normais (área,
+        // preenchimento, bordas, contraste) e só depois recebe o fator de
+        // cor — a cor abre a porta, as bordas decidem.
+        if (hint != null && hint.valid()) {
+            boolean[] mask = hint.mask();
+            if (mask != null && mask.length == values.length) {
+                int[] inHist = new int[256], outHist = new int[256];
+                int inCount = 0, outCount = 0;
+                for (int i = 0; i < values.length; i++) {
+                    int v = values[i] < 0 ? 0 : values[i] > 255 ? 255 : values[i];
+                    if (mask[i]) { inHist[v]++; inCount++; }
+                    else { outHist[v]++; outCount++; }
+                }
+                if (inCount > 0 && outCount > 0) {
+                    int inMedian = medianOfHistogram(inHist, inCount);
+                    int outMedian = medianOfHistogram(outHist, outCount);
+                    if (inMedian != outMedian) {
+                        int mid = (inMedian + outMedian) / 2;
+                        for (int offset : new int[] {0, -step, step}) {
+                            thresholds.add(Math.max(dark, Math.min(bright - 1, mid + offset)));
+                        }
+                    }
+                }
+            }
+        }
         for (int level : thresholds) {
             for (boolean light : new boolean[] {true, false}) {
-                Candidate candidate = search(values, width, height, level, light, relaxed);
+                Candidate candidate = search(values, width, height, level, light, relaxed, hint);
                 if (candidate != null && (best == null || candidate.score > best.score)) best = candidate;
             }
         }
         return best;
+    }
+
+    /** Mediana a partir de um histograma 0–255 (o valor cuja contagem acumulada passa da metade). */
+    private static int medianOfHistogram(int[] histogram, int count) {
+        int rank = count / 2;
+        for (int i = 0; i < histogram.length; i++) {
+            rank -= histogram[i];
+            if (rank < 0) return i;
+        }
+        return histogram.length - 1;
     }
 
     private static int percentile(int[] histogram, int rank) {
@@ -275,7 +333,8 @@ final class DocumentEdges {
         return threshold;
     }
 
-    private static Candidate search(int[] values, int width, int height, int threshold, boolean light, boolean relaxed) {
+    private static Candidate search(int[] values, int width, int height, int threshold, boolean light,
+                                    boolean relaxed, ColorHint hint) {
         // P10a: visited/queue/left/right são reutilizados entre chamadas; cada
         // thread tem os seus (ThreadLocal) e visited é zerado a cada busca.
         SearchBuffers buffers = buffersFor(values.length, height);
@@ -372,11 +431,24 @@ final class DocumentEdges {
             double aspect = aspectFactor(refined, width, height);
             double interior = interiorFactor(values, width, height, refined);
             double nested = nestedEdgeFactor(values, width, height, refined);
+            // 1.60: a pista de cor só reordena candidatos (0,92–1,50); sem
+            // pista válida o fator é 1,0 e o escore não muda.
+            double color = hint == null ? 1 : hint.factor(normalize(refined, width, height));
             double score = Math.sqrt(pageArea / values.length) * Math.min(1, tail / hullArea)
-                    * (pageArea / hullArea) * edgeQuality / 4 * aspect * interior * nested;
-            if (best == null || score > best.score) best = new Candidate(refined, score);
+                    * (pageArea / hullArea) * edgeQuality / 4 * aspect * interior * nested * color;
+if (best == null || score > best.score) best = new Candidate(refined, score);
         }
         return best;
+    }
+
+    /** Cantos em pixels para coordenadas normalizadas 0–1 (para o fator de cor, 1.60). */
+    private static float[] normalize(List<Point> corners, int width, int height) {
+        float[] out = new float[8];
+        for (int i = 0; i < 4; i++) {
+            out[i * 2] = (corners.get(i).x + .5f) / width;
+            out[i * 2 + 1] = (corners.get(i).y + .5f) / height;
+        }
+        return out;
     }
 
     /** Proporções de papéis comuns (largura/altura, ≥1): Quadrado, Carta, 3:4, A4 e RG/CNH. */

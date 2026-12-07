@@ -37,6 +37,10 @@ final class WhatsNew {
 
     /** Entradas da mais nova para a mais antiga; é esta ordem que a tela mostra. */
     private static final Entry[] ENTRIES = {
+        new Entry(60, "1.60", new String[] {
+            "Detecção por cor: com CIN Nacional — cartão, CNH — cartão ou Passaporte selecionado na aba Tamanhos, o app usa a cor do documento (verde ou azul) como pista para enquadrar melhor — a cor ajuda, as bordas continuam mandando",
+            "O cartão certo vence mesmo com um papel branco maior ao lado na mesa",
+        }),
         new Entry(59, "1.59", new String[] {
             "Seletor de formato com duas abas: Papel (a folha do PDF) e Tamanhos (o tamanho do conteúdo na folha)",
             "Na aba Tamanhos, escolha um papel para preencher a folha ou um documento no tamanho real — o tamanho pode ser igual ao papel",

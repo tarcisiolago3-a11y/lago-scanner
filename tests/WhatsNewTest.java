@@ -81,6 +81,19 @@ public final class WhatsNewTest {
                         && one58.get(0).bullets[0].contains("A4"),
                 "A 1.58 fala do Tamanho real respeitando o papel em vez da A4.");
 
+        // Atualização 59 → 60: só a entrada da 1.60.
+        List<WhatsNew.Entry> one60 = WhatsNew.entriesSince(59, 60);
+        check(one60.size() == 1 && one60.get(0).versionCode == 60,
+                "59 → 60 mostra só a 1.60.");
+        check(one60.get(0).versionName.equals("1.60"), "A entrada da 60 é a 1.60.");
+        check(one60.get(0).bullets.length == 2,
+                "A 1.60 lista a detecção por cor e o cartão vencendo o papel ao lado (são "
+                        + one60.get(0).bullets.length + ").");
+        check(one60.get(0).bullets[0].contains("Detecção por cor")
+                        && one60.get(0).bullets[0].contains("CIN Nacional")
+                        && one60.get(0).bullets[1].contains("papel branco maior"),
+                "A 1.60 fala da detecção por cor para CIN/CNH/passaporte e do cartão vencendo o papel ao lado.");
+
         // Atualização 58 → 59: só a entrada da 1.59.
         List<WhatsNew.Entry> one59 = WhatsNew.entriesSince(58, 59);
         check(one59.size() == 1 && one59.get(0).versionCode == 59,
@@ -99,12 +112,14 @@ public final class WhatsNewTest {
         check(WhatsNew.entriesSince(57, 57).isEmpty(), "57 → 57 não mostra nada.");
         check(WhatsNew.entriesSince(58, 58).isEmpty(), "58 → 58 não mostra nada.");
         check(WhatsNew.entriesSince(59, 59).isEmpty(), "59 → 59 não mostra nada.");
+        check(WhatsNew.entriesSince(60, 60).isEmpty(), "60 → 60 não mostra nada.");
         check(WhatsNew.entriesSince(57, 56).isEmpty(), "Versão atual menor que a vista não mostra nada.");
 
         // Intervalo sem entradas: nada (a MainActivity só grava, sem tela vazia).
         check(WhatsNew.entriesSince(49, 49).isEmpty(), "Intervalo vazio não mostra nada.");
 
-        // O mapa tem as versões 50–59 com os textos do briefing.
+        // O mapa tem as versões 50–60 com os textos do briefing.
+        check(WhatsNew.versionName(60).equals("1.60"), "versionName(60) é 1.60.");
         check(WhatsNew.versionName(59).equals("1.59"), "versionName(59) é 1.59.");
         check(WhatsNew.versionName(58).equals("1.58"), "versionName(58) é 1.58.");
         check(WhatsNew.versionName(57).equals("1.57"), "versionName(57) é 1.57.");
