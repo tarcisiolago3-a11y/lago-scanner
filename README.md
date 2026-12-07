@@ -1,6 +1,16 @@
 # Lago Scanner
 
-Scanner Android para criar PDFs no aparelho. Requer Android 9 ou superior.
+O Lago Scanner transforma o celular em um scanner de bolso. Aponte a câmera, o app recorta as bordas do documento sozinho e limpa o papel. O resultado é um PDF nítido, pesquisável e pronto para compartilhar — tudo no aparelho, sem internet e sem conta. Requer Android 9 ou superior.
+
+- Recorte automático das bordas, com captura manual ou automática
+- 18 filtros, incluindo Preto e branco Documento, Colorido, Papel limpo e Nitidez
+- PDF pesquisável com OCR em português e inglês
+- Documentos em tamanho real: RG, CNH, CIN, passaporte e cartão, com frente e verso na mesma folha
+- Formatos de papel A4, Carta, Ofício, A5, A6 e Quadrado
+- Leitor de PDF com busca, zoom e renomear
+- Importe fotos da galeria ou abra PDFs prontos
+- Backup dos seus documentos
+- Funciona 100% offline: seus documentos nunca saem do aparelho
 
 Use **Foto única** para revisar uma imagem logo após capturá-la. Em **Lote**, fotografe várias folhas e toque em **Revisar** para ver uma foto por vez. Deslize na horizontal para mudar de foto. Use **Editar página** ou **Opções da foto** para alterar somente a foto visível. **Salvar PDF** e **Compartilhar PDF** criam um único documento com as páginas do lote na ordem exibida. **PDF pesquisável** faz OCR em todas as páginas para gerar um único PDF com texto selecionável. O app aplica recorte automático e Papel limpo às páginas que não foram editadas, preservando os ajustes feitos manualmente. Use **Importar fotos** para abrir a galeria e selecionar uma ou várias imagens. Uma foto vai direto ao editor. Uma seleção múltipla entra na revisão em lote. Na câmera do Lago Scanner, o contorno aparece conforme as bordas da folha são detectadas. Toque em **Fotografar** para revisar e ajustar o recorte. O Lago Scanner sugere os quatro cantos quando detecta as bordas. Ajuste o recorte, gire a página e escolha cor, cinza ou contraste. Ao adicionar a página, o app corrige a perspectiva. Adicione outras páginas e salve ou compartilhe o PDF. As páginas ficam disponíveis no rascunho local até serem removidas. O ícone de compartilhamento de uma página envia um PDF com aquela página; **Compartilhar PDF** envia o documento inteiro. Se as bordas não forem detectadas, marque os quatro cantos manualmente.
 
